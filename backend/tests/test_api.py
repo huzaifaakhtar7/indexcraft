@@ -1,11 +1,12 @@
 import itertools
+import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
 
 from api.routes import get_history
 from main import app
-from tests.test_sqlite_adapter import build_shop
+from tests.test_sqlite_adapter import N_CUSTOMERS, build_shop
 
 
 class FakeHistory:
@@ -177,5 +178,10 @@ def test_connect_counts_small_tables_exactly(client, monkeypatch):
     assert adapter.counted == ["categories"]
 
 
-def test_connect_sqlite_counts_are_exact(client):
-    assert all(t["exact"] for t in connect(client)["tables"])
+def test_connect_sqlite_counts_ignore_stale_stats(client):
+    conn = sqlite3.connect(client.db_path)
+    conn.execute("INSERT INTO customers (name) VALUES ('New')")
+    conn.commit()
+    conn.close()
+    tables = {t["name"]: t for t in connect(client)["tables"]}
+    assert tables["customers"] == {"name": "customers", "rows": N_CUSTOMERS + 1, "exact": True}

@@ -48,10 +48,8 @@ def _save_report(history, session, run_id: int) -> Optional[int]:
     return report["report_id"] if report else None
 
 
-def _table_info(adapter, db_type: str, table: dict) -> dict:
+def _table_info(adapter, table: dict) -> dict:
     rows = int(table["approx_rows"] or 0)
-    if db_type == "sqlite":
-        return {"name": table["name"], "rows": rows, "exact": True}
     if rows < EXACT_COUNT_LIMIT:
         return {"name": table["name"], "rows": adapter.table_rows(table["name"]), "exact": True}
     return {"name": table["name"], "rows": rows, "exact": False}
@@ -76,7 +74,7 @@ def connect(req: ConnectRequest):
         adapter = get_adapter(req.db_type)
         adapter.connect(config)
         try:
-            tables = [_table_info(adapter, req.db_type, t) for t in adapter.list_tables()]
+            tables = [_table_info(adapter, t) for t in adapter.list_tables()]
         except Exception:
             adapter.close()
             raise
