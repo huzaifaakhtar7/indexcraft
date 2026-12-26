@@ -5,6 +5,7 @@ export type Verdict = "Recommended" | "Optional" | "Not worth it";
 export interface TableInfo {
   name: string;
   rows: number;
+  exact: boolean;
 }
 
 export interface ConnectRequest {

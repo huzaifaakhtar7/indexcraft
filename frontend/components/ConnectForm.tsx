@@ -197,7 +197,7 @@ export default function ConnectForm() {
                 {connection.tables.map((t) => (
                   <tr key={t.name}>
                     <td className="py-1.5 font-mono text-xs text-slate-700">{t.name}</td>
-                    <td className="py-1.5 text-right tabular-nums text-slate-500">{fmtInt(t.rows)} rows</td>
+                    <td className="py-1.5 text-right tabular-nums text-slate-500">{t.exact ? "" : "~"}{fmtInt(t.rows)} rows</td>
                   </tr>
                 ))}
               </tbody>

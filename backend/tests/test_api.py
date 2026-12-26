@@ -145,3 +145,37 @@ def test_friendly_errors(client):
     assert res.status_code == 404 and "no such table" in res.json()["detail"]
     res = client.post("/api/connect", json={"db_type": "oracle", "database": "x", "password": "secret1"})
     assert res.status_code == 422 and "secret1" not in res.text
+
+
+class FakeServerAdapter:
+    def __init__(self):
+        self.database = "shop"
+        self.counted = []
+
+    def connect(self, config):
+        pass
+
+    def list_tables(self):
+        return [{"name": "categories", "approx_rows": 50}, {"name": "orders", "approx_rows": 9_717_332}]
+
+    def table_rows(self, table):
+        self.counted.append(table)
+        return 51
+
+    def close(self):
+        pass
+
+
+def test_connect_counts_small_tables_exactly(client, monkeypatch):
+    adapter = FakeServerAdapter()
+    monkeypatch.setattr("api.routes.get_adapter", lambda db_type: adapter)
+    res = client.post("/api/connect", json={"db_type": "mysql", "database": "shop"})
+    assert res.status_code == 200, res.text
+    tables = {t["name"]: t for t in res.json()["tables"]}
+    assert tables["categories"] == {"name": "categories", "rows": 51, "exact": True}
+    assert tables["orders"] == {"name": "orders", "rows": 9_717_332, "exact": False}
+    assert adapter.counted == ["categories"]
+
+
+def test_connect_sqlite_counts_are_exact(client):
+    assert all(t["exact"] for t in connect(client)["tables"])

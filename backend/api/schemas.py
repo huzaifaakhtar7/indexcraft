@@ -21,6 +21,7 @@ class ConnectRequest(BaseModel):
 class TableInfo(BaseModel):
     name: str
     rows: int
+    exact: bool
 
 
 class ConnectResponse(BaseModel):
